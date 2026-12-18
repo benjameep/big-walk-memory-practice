@@ -213,6 +213,10 @@
               d="M254 407C248.477 407 244 411.477 244 417C244 420.701 246.011 423.933 249 425.662V429H259V425.662C261.989 423.933 264 420.701 264 417C264 411.477 259.523 407 254 407Z"
               fill="#D9D9D9"
             />
+            <g id="walker" pointer-events="none">
+              <line id="walkPath" hidden />
+              <circle id="player" r="9" hidden />
+            </g>
           </g>
           <defs>
             <clipPath id="clip0_8_10">
@@ -224,6 +228,11 @@
 
       <div class="controls">
         <button id="newBtn">New puzzle</button>
+        <label class="switch">
+          <input type="checkbox" id="walkToggle" role="switch" checked />
+          <span class="track" aria-hidden="true"></span>
+          Walking Mode
+        </label>
       </div>
     </main>
     <script src="script.js"></script>

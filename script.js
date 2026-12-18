@@ -65,10 +65,13 @@ const centers = lights.map((l) => {
   return [b.x + b.width / 2, b.y + b.height / 2];
 });
 const clickable = (i) => !locked && !won && !lit.has(i);
-function nearest(e) {
+function toBoard(e) {
   const m = board.getScreenCTM();
-  if (!m) return -1;
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  return m && new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+}
+function nearest(e) {
+  const p = toBoard(e);
+  if (!p) return -1;
   let best = -1,
     bd = MAX_D;
   centers.forEach(([x, y], i) => {
@@ -80,6 +83,83 @@ function nearest(e) {
   });
   return best >= 0 && clickable(best) ? best : -1;
 }
+
+// Walking: the player dot walks to each tap along a dotted line, and the
+// tapped light or Reset only activates when it arrives.
+const SPEED = 508 / 6; // board units per second: about 6s to cross the board
+const playerEl = $("player");
+const pathEl = $("walkPath");
+let player = null, // {x, y} once placed by the first tap
+  target = null, // {x, y, light, action}
+  lastT = 0,
+  raf = 0;
+const walkToggle = $("walkToggle");
+function drawWalker() {
+  playerEl.setAttribute("cx", player.x);
+  playerEl.setAttribute("cy", player.y);
+  pathEl.toggleAttribute("hidden", !target);
+  if (!target) return;
+  pathEl.setAttribute("x1", player.x);
+  pathEl.setAttribute("y1", player.y);
+  pathEl.setAttribute("x2", target.x);
+  pathEl.setAttribute("y2", target.y);
+}
+function setTarget(t) {
+  if (target && target.light >= 0)
+    lights[target.light].classList.remove("target");
+  target = t;
+  if (t && t.light >= 0) lights[t.light].classList.add("target");
+}
+function goTo(x, y, action, light = -1) {
+  if (!walkToggle.checked) {
+    if (action) action();
+    return;
+  }
+  if (!player) {
+    player = { x, y };
+    playerEl.removeAttribute("hidden");
+    drawWalker();
+    if (action) action();
+    return;
+  }
+  const walking = !!target;
+  setTarget({ x, y, light, action });
+  drawWalker();
+  if (!walking) {
+    lastT = performance.now();
+    raf = requestAnimationFrame(step);
+  }
+}
+function step(t) {
+  if (!target) return;
+  const dt = Math.min(t - lastT, 100) / 1000;
+  lastT = t;
+  const dx = target.x - player.x,
+    dy = target.y - player.y,
+    d = Math.hypot(dx, dy),
+    move = SPEED * dt;
+  if (d <= move) {
+    player.x = target.x;
+    player.y = target.y;
+    const { action } = target;
+    setTarget(null);
+    drawWalker();
+    if (action) action();
+    return;
+  }
+  player.x += (dx / d) * move;
+  player.y += (dy / d) * move;
+  drawWalker();
+  raf = requestAnimationFrame(step);
+}
+const lightAction = (i) => () => {
+  if (clickable(i)) click(i);
+};
+const resetCenter = () => {
+  const b = $("reset").getBBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+};
+
 let pressed = -1,
   hot = -1;
 function setHot(i) {
@@ -93,12 +173,13 @@ function release() {
   pressed = -1;
 }
 board.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0 || e.target.closest("#reset")) return;
+  if (e.button !== 0) return;
+  board.setPointerCapture(e.pointerId);
+  if (e.target.closest("#reset")) return;
   const i = nearest(e);
   if (i < 0) return;
   pressed = i;
   lights[i].classList.add("pressed");
-  board.setPointerCapture(e.pointerId);
 });
 board.addEventListener("pointermove", (e) => {
   if (pressed >= 0)
@@ -107,22 +188,37 @@ board.addEventListener("pointermove", (e) => {
     setHot(e.target.closest("#reset") ? -1 : nearest(e));
 });
 board.addEventListener("pointerup", (e) => {
+  if (e.button !== 0) return;
   const i = pressed;
   release();
-  if (i >= 0 && nearest(e) === i) click(i);
+  const p = toBoard(e);
+  if (p && p.x >= 0 && p.y >= 0 && p.x <= 508 && p.y <= 508) {
+    // With pointer capture, e.target is the board; hit-test the release point.
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    if (under && under.closest("#reset")) goTo(p.x, p.y, reset);
+    else if (i >= 0 && nearest(e) === i) goTo(p.x, p.y, lightAction(i), i);
+    else goTo(p.x, p.y, null);
+  }
   setHot(e.pointerType === "mouse" ? nearest(e) : -1);
 });
 board.addEventListener("pointercancel", release);
 board.addEventListener("pointerleave", () => {
   if (pressed < 0) setHot(-1);
 });
-const svgReset = $("reset");
-svgReset.addEventListener("click", reset);
-svgReset.addEventListener("keydown", (e) => {
+$("reset").addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
-    reset();
+    goTo(...resetCenter(), reset);
   }
 });
 $("newBtn").addEventListener("click", newPuzzle);
+// Turning Walking Mode off drops any walk in progress and hides the dot;
+// turning it back on waits for the next tap to place the dot again.
+walkToggle.addEventListener("change", () => {
+  cancelAnimationFrame(raf);
+  setTarget(null);
+  player = null;
+  playerEl.setAttribute("hidden", "");
+  pathEl.setAttribute("hidden", "");
+});
 newPuzzle();
