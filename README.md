@@ -4,8 +4,8 @@ A small practice board for a lights memory puzzle. Thirty lights sit on a round 
 
 ## How to play
 
-- A dark blue dot is you. Your first tap places it; after that, each tap sends it walking along a dotted line to the spot you tapped (about 6 seconds to cross the board). A light or **Reset** only activates when the dot arrives, and a tap on empty board just moves the dot. Tapping somewhere new mid-walk changes course and cancels the old target.
-- Turn off the **Walking Mode** switch under **New puzzle** to make taps act instantly, with no dot.
+- In Walking Mode, a dark blue dot is you. Your first tap places it; after that, each tap sends it walking along a dotted line to the spot you tapped (about 6 seconds to cross the board). A light or **Reset** only activates when the dot arrives, and a tap on empty board just moves the dot. Tapping somewhere new mid-walk changes course and cancels the old target.
+- Walking is off by default. Turn on the **Walking Mode** switch under **New puzzle** to use it; the page remembers your choice in this browser.
 - Tap or click a grey light to reveal it.
   - **Green:** it stays lit and the ring around the board fills up.
   - **Red:** the board locks and the **Reset** button pulses.

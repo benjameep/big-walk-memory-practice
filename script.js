@@ -94,6 +94,11 @@ let player = null, // {x, y} once placed by the first tap
   lastT = 0,
   raf = 0;
 const walkToggle = $("walkToggle");
+// Walking Mode is off by default; the user's choice is remembered between visits.
+const WALK_KEY = "walkingMode";
+try {
+  walkToggle.checked = localStorage.getItem(WALK_KEY) === "on";
+} catch {}
 function drawWalker() {
   playerEl.setAttribute("cx", player.x);
   playerEl.setAttribute("cy", player.y);
@@ -215,6 +220,9 @@ $("newBtn").addEventListener("click", newPuzzle);
 // Turning Walking Mode off drops any walk in progress and hides the dot;
 // turning it back on waits for the next tap to place the dot again.
 walkToggle.addEventListener("change", () => {
+  try {
+    localStorage.setItem(WALK_KEY, walkToggle.checked ? "on" : "off");
+  } catch {}
   cancelAnimationFrame(raf);
   setTarget(null);
   player = null;
