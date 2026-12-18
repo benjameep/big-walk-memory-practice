@@ -109,6 +109,24 @@ main {
   fill: var(--red);
   filter: drop-shadow(0 0 8px var(--red));
 }
+.light.target {
+  fill: #fff;
+}
+#walkPath {
+  stroke: #ffffffcc;
+  stroke-width: 3;
+  stroke-dasharray: 2 8;
+  stroke-linecap: round;
+}
+#player {
+  fill: #0b2a6b;
+  stroke: #fff;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 4px #0008);
+}
+#walker [hidden] {
+  display: none;
+}
 #reset {
   cursor: pointer;
   outline: none;
@@ -129,7 +147,56 @@ main {
     fill: #ff4545;
   }
 }
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--dim);
+  cursor: pointer;
+  user-select: none;
+}
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.switch .track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--panel);
+  transition: background 0.2s;
+}
+.switch .track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.switch input:checked + .track {
+  background: var(--blue);
+}
+.switch input:checked + .track::after {
+  transform: translateX(18px);
+  background: #fff;
+}
+.switch input:focus-visible + .track {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
 .controls {
+  flex-direction: column;
   display: flex;
   gap: 16px 28px;
   align-items: center;
